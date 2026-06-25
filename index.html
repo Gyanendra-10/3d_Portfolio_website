@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cosmic Portfolio — Space Journey</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700&family=Space+Grotesk:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./src/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="boot-error" class="boot-error" hidden>
+      <div class="boot-error-inner">
+        <h2>3D engine did not start</h2>
+        <p>
+          Do not open this file directly. Run a local server first:
+        </p>
+        <ol>
+          <li>Double-click <strong>start.bat</strong> in the project folder, or</li>
+          <li>In a terminal: <code>npx vite</code></li>
+        </ol>
+        <p>Then open the URL it prints (usually <code>http://localhost:5173</code>).</p>
+      </div>
+    </div>
+
+    <canvas id="space-canvas"></canvas>
+
+    <div class="hud">
+      <div class="hud-top">
+        <span class="hud-logo">◈ NAVIGATOR</span>
+        <span class="hud-distance">0 ly traveled</span>
+      </div>
+      <div class="hud-bottom">
+        <div class="hud-bar"><div class="hud-bar-fill"></div></div>
+        <span class="hud-hint">Scroll to fly forward</span>
+      </div>
+    </div>
+
+    <main class="scroll-world">
+      <section class="panel panel-intro visible" data-section="intro">
+        <div class="panel-inner">
+          <p class="eyebrow">Welcome aboard</p>
+          <h1>Captain's Log</h1>
+          <p class="lead">
+            You're in the cockpit. Scroll to engage thrusters and drift through
+            the cosmos — each planet holds a piece of my universe.
+          </p>
+        </div>
+      </section>
+
+      <section class="panel panel-planet" data-section="projects" data-planet="0">
+        <div class="panel-inner glass">
+          <p class="eyebrow">Planet Alpha · Sector 01</p>
+          <h2>My Projects</h2>
+          <p class="lead">Orbiting ideas turned into real builds.</p>
+          <ul class="card-list">
+            <li>
+              <strong>Nebula Dashboard</strong>
+              <span>Real-time analytics UI with WebGL starfields</span>
+            </li>
+            <li>
+              <strong>Orbit API</strong>
+              <span>GraphQL gateway for microservices at scale</span>
+            </li>
+            <li>
+              <strong>Pulse Mobile</strong>
+              <span>Cross-platform fitness tracker with offline sync</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="panel panel-planet" data-section="blogs" data-planet="1">
+        <div class="panel-inner glass">
+          <p class="eyebrow">Planet Beta · Sector 02</p>
+          <h2>My Blogs</h2>
+          <p class="lead">Transmission logs from the frontier of code.</p>
+          <ul class="card-list">
+            <li>
+              <strong>Building Scroll-Driven 3D</strong>
+              <span>How to tie camera motion to the scroll wheel</span>
+            </li>
+            <li>
+              <strong>Shader Tricks for Planets</strong>
+              <span>Procedural atmospheres without texture assets</span>
+            </li>
+            <li>
+              <strong>Performance in WebGL</strong>
+              <span>Keeping 60fps on mid-range devices</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="panel panel-planet" data-section="achievements" data-planet="2">
+        <div class="panel-inner glass">
+          <p class="eyebrow">Planet Gamma · Sector 03</p>
+          <h2>My Achievements</h2>
+          <p class="lead">Milestones collected across the galaxy.</p>
+          <ul class="card-list">
+            <li>
+              <strong>Hackathon Winner 2025</strong>
+              <span>1st place — AI-powered dev tools category</span>
+            </li>
+            <li>
+              <strong>Open Source Maintainer</strong>
+              <span>2k+ stars on a popular React component lib</span>
+            </li>
+            <li>
+              <strong>Conference Speaker</strong>
+              <span>Talks at JSConf, React Summit, and beyond</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="panel panel-finale" data-section="contact">
+        <div class="panel-inner glass dark">
+          <p class="eyebrow">Event Horizon · Final Sector</p>
+          <h2>Enter the Void</h2>
+          <p class="lead">
+            You've reached the black hole — the end of the journey. Drop a signal
+            and I'll respond from the other side.
+          </p>
+          <form class="contact-form" onsubmit="return false;">
+            <input type="text" placeholder="Your name" aria-label="Your name" />
+            <input type="email" placeholder="your@email.com" aria-label="Email" />
+            <textarea placeholder="Your message..." rows="3" aria-label="Message"></textarea>
+            <button type="submit">Transmit Message</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      window.__cosmicBootTimer = setTimeout(function () {
+        var el = document.getElementById('boot-error');
+        if (el) el.hidden = false;
+      }, 2500);
+    </script>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
