@@ -14,14 +14,13 @@
     <script type="importmap">
       {
         "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
         }
       }
     </script>
   </head>
   <body>
-   
+    
 
     <canvas id="space-canvas"></canvas>
 
@@ -136,7 +135,7 @@
       window.__cosmicBootTimer = setTimeout(function () {
         var el = document.getElementById('boot-error');
         if (el) el.hidden = false;
-      }, 4000);
+      }, 2500);
     </script>
     <script type="module" src="./src/main.js"></script>
   </body>
