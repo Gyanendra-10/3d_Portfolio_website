@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 
 clearTimeout(window.__cosmicBootTimer);
 const bootError = document.getElementById('boot-error');
@@ -6,10 +7,15 @@ if (bootError) bootError.hidden = true;
 
 // ─── Config ───────────────────────────────────────────────────────────────
 const JOURNEY_LENGTH = 420;
+const MODEL_PATHS = {
+  earth: new URL('../Models/Earth.fbx', import.meta.url).href,
+  mars: new URL('../Models/Mars.fbx', import.meta.url).href,
+  venus: new URL('../Models/Venus.fbx', import.meta.url).href,
+};
 const PLANET_DATA = [
-  { name: 'projects', z: -90, color: 0x4a90d9, emissive: 0x1a4a8a, size: 9, ring: true },
-  { name: 'blogs', z: -195, color: 0xe85d75, emissive: 0x8a2030, size: 7.5, ring: false },
-  { name: 'achievements', z: -300, color: 0xf0b429, emissive: 0x8a6010, size: 8.5, ring: true },
+  { name: 'projects', z: -90, model: 'earth', color: 0x4a90d9, emissive: 0x1a4a8a, size: 9 },
+  { name: 'blogs', z: -195, model: 'mars', color: 0xe85d75, emissive: 0x8a2030, size: 7.5 },
+  { name: 'achievements', z: -300, model: 'venus', color: 0xf0b429, emissive: 0x8a6010, size: 8.5 },
 ];
 const BLACK_HOLE_Z = -390;
 
@@ -162,65 +168,91 @@ function emitTrail(x, y, z) {
 }
 
 // ─── Planets ──────────────────────────────────────────────────────────────
-function createPlanet({ color, emissive, size, ring }) {
-  const group = new THREE.Group();
+function normalizeModelToSize(object, targetSize) {
+  const box = new THREE.Box3().setFromObject(object);
+  const size = box.getSize(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+  object.scale.multiplyScalar(targetSize / maxDim);
+  box.setFromObject(object);
+  object.position.sub(box.getCenter(new THREE.Vector3()));
+}
 
-  const geo = new THREE.IcosahedronGeometry(size, 2);
-  const mat = new THREE.MeshStandardMaterial({
-    color,
-    emissive,
-    emissiveIntensity: 0.35,
-    metalness: 0.15,
-    roughness: 0.75,
-  });
-  const mesh = new THREE.Mesh(geo, mat);
-  group.add(mesh);
-
-  // Atmosphere glow
-  const atmoGeo = new THREE.IcosahedronGeometry(size * 1.08, 2);
-  const atmoMat = new THREE.MeshBasicMaterial({
-    color,
-    transparent: true,
-    opacity: 0.12,
-    side: THREE.BackSide,
-  });
-  group.add(new THREE.Mesh(atmoGeo, atmoMat));
-
-  if (ring) {
-    const ringGeo = new THREE.RingGeometry(size * 1.4, size * 2.0, 64);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xccbbaa,
-      transparent: true,
-      opacity: 0.35,
-      side: THREE.DoubleSide,
+function collectMaterials(object, emissive) {
+  const materials = [];
+  object.traverse((child) => {
+    if (!child.isMesh) return;
+    const mats = Array.isArray(child.material) ? child.material : [child.material];
+    mats.forEach((mat) => {
+      if (!mat) return;
+      if (mat.emissive) mat.emissive.set(emissive);
+      mat.emissiveIntensity = 0.15;
+      materials.push(mat);
     });
-    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-    ringMesh.rotation.x = Math.PI / 2.3;
-    group.add(ringMesh);
-  }
+  });
+  return materials;
+}
 
-  // Orbit label beacon
-  const beaconGeo = new THREE.SphereGeometry(0.25, 8, 8);
-  const beaconMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1 });
-  const beacon = new THREE.Mesh(beaconGeo, beaconMat);
+function createPlanetFromModel(model, { color, emissive, size }) {
+  const group = new THREE.Group();
+  normalizeModelToSize(model, size);
+  group.add(model);
+
+  const atmo = new THREE.Mesh(
+    new THREE.SphereGeometry(size * 1.05, 32, 32),
+    new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.08,
+      side: THREE.BackSide,
+    })
+  );
+  group.add(atmo);
+
+  const beacon = new THREE.Mesh(
+    new THREE.SphereGeometry(0.25, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1 })
+  );
   beacon.position.y = size + 2;
   group.add(beacon);
 
-  group.userData.mesh = mesh;
+  group.userData.mesh = model;
   group.userData.beacon = beacon;
+  group.userData.materials = collectMaterials(model, emissive);
   return group;
 }
 
-const planets = PLANET_DATA.map((data) => {
-  const planet = createPlanet(data);
-  planet.position.set(
+function getPlanetPosition(data) {
+  return new THREE.Vector3(
     data.name === 'projects' ? -14 : data.name === 'blogs' ? 16 : -10,
     data.name === 'achievements' ? -4 : 2,
     data.z
   );
-  scene.add(planet);
-  return { ...data, mesh: planet };
-});
+}
+
+const fbxLoader = new FBXLoader();
+const planets = [];
+
+async function loadPlanets() {
+  await Promise.all(
+    PLANET_DATA.map(
+      (data) =>
+        new Promise((resolve, reject) => {
+          fbxLoader.load(
+            MODEL_PATHS[data.model],
+            (fbx) => {
+              const planet = createPlanetFromModel(fbx, data);
+              planet.position.copy(getPlanetPosition(data));
+              scene.add(planet);
+              planets.push({ ...data, mesh: planet });
+              resolve();
+            },
+            undefined,
+            reject
+          );
+        })
+    )
+  );
+}
 
 // ─── Black hole ───────────────────────────────────────────────────────────
 function createBlackHole() {
@@ -301,10 +333,11 @@ function updatePanels(progress) {
 }
 
 function updatePlanetHighlights(camZ) {
-  planets.forEach(({ mesh, z, size }) => {
-    const dist = Math.abs(camZ - z);
-    const intensity = Math.max(0, 1 - dist / 40);
-    mesh.userData.mesh.material.emissiveIntensity = 0.35 + intensity * 0.8;
+  planets.forEach(({ mesh, z }) => {
+    const intensity = Math.max(0, 1 - Math.abs(camZ - z) / 40);
+    mesh.userData.materials.forEach((mat) => {
+      mat.emissiveIntensity = 0.15 + intensity * 0.5;
+    });
     mesh.userData.beacon.material.opacity = 0.3 + intensity * 0.7;
     mesh.userData.beacon.scale.setScalar(1 + intensity * 0.5);
     mesh.scale.setScalar(1 + intensity * 0.06);
@@ -393,6 +426,7 @@ window.addEventListener('scroll', () => {}, { passive: true });
 panels[0]?.classList.add('visible');
 
 try {
+  await loadPlanets();
   animate();
 } catch (err) {
   console.error('Cosmic Portfolio failed to start:', err);

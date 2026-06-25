@@ -1,8 +1,13 @@
 @echo off
 cd /d "%~dp0"
 echo.
-echo  Opening Cosmic Portfolio in your browser...
-echo  (No Node.js required - uses OPEN-ME.html)
+echo  Starting Cosmic Portfolio...
+echo  (Local server required to load 3D planet models)
 echo.
-start "" "%~dp0OPEN-ME.html"
-timeout /t 3 >nul
+where npm >nul 2>&1
+if %errorlevel%==0 (
+  npm run dev
+) else (
+  echo Node.js not found. Install Node.js, then run: npm install ^& npm run dev
+  pause
+)
